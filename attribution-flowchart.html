@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attribution System Flowchart</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #ffffff;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 22px;
+    font-weight: normal;
+    letter-spacing: 0.04em;
+    color: #111;
+    margin-bottom: 6px;
+    font-style: italic;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 48px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-style: normal;
+  }
+
+  /* SVG connectors layer */
+  #svg-layer {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .chart-wrapper {
+    position: relative;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  /* COLUMNS */
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 32px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* SECTION HEADERS */
+  .col-header {
+    text-align: center;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #aaa;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e8e8e8;
+    margin-bottom: 4px;
+  }
+
+  /* NODE STYLES */
+  .node {
+    background: #fff;
+    border: 1.5px solid #d0d0d0;
+    border-radius: 6px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    position: relative;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+
+  .node:hover {
+    border-color: #1a1a1a;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    transform: translateY(-2px);
+  }
+
+  .node.active {
+    border-color: #1a1a1a;
+    background: #f9f9f9;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.13);
+  }
+
+  .node-title {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 4px;
+    line-height: 1.3;
+    color: #111;
+  }
+
+  .node-meta {
+    font-size: 11px;
+    color: #888;
+    font-style: italic;
+  }
+
+  /* COLOR ACCENTS */
+  .node.blue  { border-left: 4px solid #3a6ea5; }
+  .node.green { border-left: 4px solid #4a8c5c; }
+  .node.amber { border-left: 4px solid #c4882a; }
+  .node.red   { border-left: 4px solid #b94040; }
+  .node.slate { border-left: 4px solid #607080; }
+  .node.plum  { border-left: 4px solid #7a5a8a; }
+
+  /* DETAIL PANEL */
+  #detail-panel {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: #fff;
+    border-top: 2px solid #1a1a1a;
+    padding: 24px 32px;
+    z-index: 100;
+    transform: translateY(100%);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    max-height: 55vh;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,0,0,0.12);
+  }
+
+  #detail-panel.open {
+    transform: translateY(0);
+  }
+
+  .panel-inner {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .panel-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #111;
+    line-height: 1.2;
+  }
+
+  .panel-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #888;
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  #close-btn {
+    background: none;
+    border: 1.5px solid #ccc;
+    border-radius: 4px;
+    font-family: Georgia, serif;
+    font-size: 12px;
+    padding: 4px 12px;
+    cursor: pointer;
+    color: #555;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    margin-left: 16px;
+  }
+  #close-btn:hover { border-color: #333; color: #111; }
+
+  .panel-body {
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: #333;
+  }
+
+  .panel-body ul {
+    margin: 10px 0 10px 18px;
+  }
+
+  .panel-body ul li {
+    margin-bottom: 5px;
+  }
+
+  .panel-body strong {
+    color: #111;
+  }
+
+  .panel-body .highlight-box {
+    background: #f5f5f5;
+    border-left: 3px solid #1a1a1a;
+    padding: 10px 14px;
+    margin: 12px 0;
+    font-style: italic;
+    font-size: 13px;
+  }
+
+  .panel-body .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 12px 0;
+  }
+
+  .panel-body .two-col .col-block {
+    background: #f8f8f8;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    padding: 12px 14px;
+  }
+
+  .panel-body .two-col .col-block h4 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #888;
+    margin-bottom: 8px;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+  }
+
+  .tag {
+    font-size: 11px;
+    padding: 3px 10px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    color: #444;
+    font-style: italic;
+  }
+
+  /* FLOW ARROWS between columns */
+  .arrow-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 32px 24px;
+    margin: -8px 0;
+    position: relative;
+    z-index: 1;
+  }
+  .arrow-cell {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+    color: #ccc;
+    height: 28px;
+  }
+
+  /* RESULT ROW */
+  .result-row {
+    margin-top: 32px;
+    border-top: 1px solid #e0e0e0;
+    padding-top: 24px;
+    position: relative;
+    z-index: 1;
+  }
+  .result-row h3 {
+    text-align: center;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #aaa;
+    margin-bottom: 16px;
+  }
+  .result-nodes {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .result-node {
+    background: #fff;
+    border: 1.5px solid #d0d0d0;
+    border-radius: 6px;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    text-align: center;
+    min-width: 160px;
+    max-width: 200px;
+  }
+  .result-node:hover {
+    border-color: #1a1a1a;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    transform: translateY(-2px);
+  }
+  .result-node.green { border-left: 4px solid #4a8c5c; }
+  .result-node.blue  { border-left: 4px solid #3a6ea5; }
+  .result-node.amber { border-left: 4px solid #c4882a; }
+  .result-node-num {
+    font-size: 22px;
+    font-weight: bold;
+    color: #111;
+    display: block;
+  }
+  .result-node-label {
+    font-size: 11px;
+    color: #888;
+    font-style: italic;
+    line-height: 1.4;
+  }
+
+  /* Hint */
+  .hint {
+    text-align: center;
+    font-size: 11px;
+    color: #bbb;
+    margin-bottom: 32px;
+    font-style: italic;
+  }
+
+  @media (max-width: 640px) {
+    .columns, .arrow-row { grid-template-columns: 1fr; }
+    .panel-body .two-col { grid-template-columns: 1fr; }
+    .result-nodes { flex-direction: column; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Building an Attribution System in GoHighLevel</h1>
+<div class="subtitle">Click any node to expand details</div>
+<p class="hint">↓ Tap a card to read the full detail</p>
+
+<div class="chart-wrapper">
+
+  <!-- PHASE HEADERS -->
+  <div class="columns">
+    <div class="col">
+      <div class="col-header">Phase 1 — Foundation</div>
+    </div>
+    <div class="col">
+      <div class="col-header">Phase 2 — Infrastructure</div>
+    </div>
+    <div class="col">
+      <div class="col-header">Phase 3 — Analysis</div>
+    </div>
+  </div>
+
+  <!-- ROW 1 -->
+  <div class="columns" style="margin-top:0;">
+
+    <div class="col">
+      <div class="node blue" onclick="openPanel('define')">
+        <div class="node-title">Define Source of Truth</div>
+        <div class="node-meta">Before touching any tool</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="node amber" onclick="openPanel('utm')">
+        <div class="node-title">UTM Standardization</div>
+        <div class="node-meta">Non-negotiable tracking rules</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="node slate" onclick="openPanel('dashboard')">
+        <div class="node-title">Dashboard Design</div>
+        <div class="node-meta">3-layer leadership view</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ARROWS -->
+  <div class="arrow-row">
+    <div class="arrow-cell">↓</div>
+    <div class="arrow-cell">↓</div>
+    <div class="arrow-cell">↓</div>
+  </div>
+
+  <!-- ROW 2 -->
+  <div class="columns">
+
+    <div class="col">
+      <div class="node blue" onclick="openPanel('attribution-models')">
+        <div class="node-title">Attribution Models</div>
+        <div class="node-meta">First, last, multi-touch</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="node amber" onclick="openPanel('hidden-fields')">
+        <div class="node-title">Hidden Field Capture</div>
+        <div class="node-meta">Forms, funnels, landing pages</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="node slate" onclick="openPanel('exec-summary')">
+        <div class="node-title">Executive Summary Layer</div>
+        <div class="node-meta">One screen, no scrolling</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ARROWS -->
+  <div class="arrow-row">
+    <div class="arrow-cell">↓</div>
+    <div class="arrow-cell">↓</div>
+    <div class="arrow-cell">↓</div>
+  </div>
+
+  <!-- ROW 3 -->
+  <div class="columns">
+
+    <div class="col">
+      <div class="node blue" onclick="openPanel('imperfection')">
+        <div class="node-title">Accept Imperfection</div>
+        <div class="node-meta">Design for direction, not precision</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="node amber" onclick="openPanel('contact-fields')">
+        <div class="node-title">Contact-Level Attribution Fields</div>
+        <div class="node-meta">Pipeline mapping + dark funnel</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="node slate" onclick="openPanel('funnel-channel')">
+        <div class="node-title">Funnel & Channel Views</div>
+        <div class="node-meta">Bottlenecks + ROI by source</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ARROWS converging -->
+  <div class="arrow-row" style="margin-top:8px;">
+    <div class="arrow-cell">↘</div>
+    <div class="arrow-cell">↓</div>
+    <div class="arrow-cell">↙</div>
+  </div>
+
+  <!-- SCENARIO ROW -->
+  <div style="display:flex; justify-content:center; margin: 4px 0 0; position:relative; z-index:1;">
+    <div class="node red" style="max-width:420px; width:100%; text-align:center;" onclick="openPanel('scenario')">
+      <div class="node-title">⚡ Scenario: Identifying a Funnel Bottleneck</div>
+      <div class="node-meta">Real example — Meta ads, referrals, budget reallocation</div>
+    </div>
+  </div>
+
+  <div class="arrow-row" style="margin: 4px 0;">
+    <div class="arrow-cell"></div>
+    <div class="arrow-cell">↓</div>
+    <div class="arrow-cell"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="result-row">
+    <h3>Outcomes</h3>
+    <div class="result-nodes">
+      <div class="result-node green" onclick="openPanel('result-spend')">
+        <span class="result-node-num">30%</span>
+        <span class="result-node-label">Reduction in wasted ad spend</span>
+      </div>
+      <div class="result-node blue" onclick="openPanel('result-pipeline')">
+        <span class="result-node-num">2×</span>
+        <span class="result-node-label">Increase in pipeline quality</span>
+      </div>
+      <div class="result-node amber" onclick="openPanel('result-close')">
+        <span class="result-node-num">60d</span>
+        <span class="result-node-label">Higher close rate within 60 days</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /chart-wrapper -->
+
+<!-- DETAIL PANEL -->
+<div id="detail-panel">
+  <div class="panel-inner">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title" id="panel-title">Title</div>
+        <div class="panel-tag" id="panel-tag">Tag</div>
+      </div>
+      <button id="close-btn" onclick="closePanel()">Close ✕</button>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+  </div>
+</div>
+
+<script>
+const data = {
+
+  define: {
+    title: "Define the Source of Truth",
+    tag: "Phase 1 — Foundation",
+    body: `
+      <p>Before touching GoHighLevel or any other tool, you must define your terms. Without this, your reporting becomes noise.</p>
+      <p style="margin-top:10px;">Answer these three questions first:</p>
+      <ul>
+        <li><strong>What is a qualified lead?</strong> — Don't leave this ambiguous. Set a clear definition your sales and marketing teams agree on.</li>
+        <li><strong>What is a pipeline opportunity?</strong> — When does a lead become an opportunity? Define the trigger.</li>
+        <li><strong>What counts as revenue attribution?</strong> — First touch, last touch, or weighted multi-touch?</li>
+      </ul>
+      <div class="highlight-box">"If you skip this step, your entire reporting infrastructure is built on sand."</div>
+    `
+  },
+
+  'attribution-models': {
+    title: "Attribution Models",
+    tag: "Phase 1 — Foundation",
+    body: `
+      <p>Three models work together to give a complete picture:</p>
+      <div class="two-col">
+        <div class="col-block">
+          <h4>First Touch</h4>
+          <p>What drives <strong>awareness</strong>? Credits the very first interaction. Best for understanding top-of-funnel channel effectiveness.</p>
+        </div>
+        <div class="col-block">
+          <h4>Last Touch</h4>
+          <p>What <strong>converts</strong>? Credits the final touchpoint before a lead becomes an opportunity. Useful for measuring closing campaigns.</p>
+        </div>
+      </div>
+      <div class="col-block" style="margin-top:12px; background:#f8f8f8; border:1px solid #e0e0e0; border-radius:4px; padding:12px 14px;">
+        <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#888;margin-bottom:8px;">Weighted Multi-Touch (Recommended Default)</h4>
+        <p>Distributes credit across all touchpoints that influenced revenue. This is <strong>what actually maps to business outcomes</strong> — it shows which channels nudge deals forward, not just who started or closed them.</p>
+      </div>
+    `
+  },
+
+  imperfection: {
+    title: "Accept Imperfection — Design for Direction",
+    tag: "Phase 1 — Foundation",
+    body: `
+      <p>Attribution is never perfectly clean. Accepting this is a strategic decision, not a failure.</p>
+      <div class="highlight-box">Attribution isn't about perfection. It's about <strong>decision confidence</strong>.</div>
+      <p>Aim for:</p>
+      <ul>
+        <li><strong>70–80% directional accuracy</strong> — enough to make confident budget decisions</li>
+        <li><strong>Consistency over precision</strong> — a consistent 75% is more valuable than a "perfect" system that breaks every quarter</li>
+      </ul>
+      <p style="margin-top:10px;">The goal: even imperfect data should <em>consistently point toward the right investments</em>.</p>
+    `
+  },
+
+  utm: {
+    title: "UTM Standardization",
+    tag: "Phase 2 — Infrastructure",
+    body: `
+      <p>Every single campaign must follow strict, consistent UTM tagging rules. <strong>No UTM = no attribution. Period.</strong></p>
+      <p style="margin-top:10px;">Required UTM parameters:</p>
+      <div class="tag-row">
+        <span class="tag">utm_source — Meta, Google, LinkedIn, Referral</span>
+        <span class="tag">utm_medium — paid, organic, email</span>
+        <span class="tag">utm_campaign — campaign name</span>
+        <span class="tag">utm_content — ad variation</span>
+      </div>
+      <p style="margin-top:12px;">Enforce this as a rule, not a guideline. Any campaign without UTMs is invisible in your attribution model.</p>
+    `
+  },
+
+  'hidden-fields': {
+    title: "Hidden Field Capture",
+    tag: "Phase 2 — Infrastructure",
+    body: `
+      <p>Every entry point — forms, landing pages, funnels — must silently capture attribution data behind the scenes.</p>
+      <p style="margin-top:10px;">What to capture:</p>
+      <ul>
+        <li>First-touch UTMs (from the very first visit)</li>
+        <li>Latest UTMs (most recent touchpoint)</li>
+        <li>Landing page URL</li>
+      </ul>
+      <p style="margin-top:10px;">Store these as two distinct fields on every contact:</p>
+      <div class="two-col">
+        <div class="col-block">
+          <h4>First Source</h4>
+          <p>Where did they first hear about you? Crucial for understanding what drives awareness.</p>
+        </div>
+        <div class="col-block">
+          <h4>Latest Source</h4>
+          <p>What touchpoint was active at conversion? Shows what seals the deal.</p>
+        </div>
+      </div>
+    `
+  },
+
+  'contact-fields': {
+    title: "Contact-Level Attribution Fields & Dark Funnel",
+    tag: "Phase 2 — Infrastructure",
+    body: `
+      <p>Create these custom fields in GoHighLevel for every contact:</p>
+      <div class="tag-row">
+        <span class="tag">First Touch Source</span>
+        <span class="tag">Last Touch Source</span>
+        <span class="tag">Original Campaign</span>
+        <span class="tag">Conversion Campaign</span>
+        <span class="tag">Lead Source Category</span>
+      </div>
+      <p style="margin-top:12px;"><strong>Lead Source Categories:</strong> Paid / Organic / Referral / Partner</p>
+      
+      <p style="margin-top:16px;"><strong>Pipeline Attribution Mapping</strong></p>
+      <p>When a lead becomes an opportunity, stamp it with:</p>
+      <ul>
+        <li>Opportunity Source</li>
+        <li>Campaign Influence</li>
+      </ul>
+      <p style="margin-top:10px;">This ensures attribution flows beyond the lead stage <em>into revenue tracking</em>.</p>
+
+      <p style="margin-top:16px;"><strong>Offline + "Dark Funnel" Handling</strong></p>
+      <p>Reality check: some traffic will never be tracked automatically. Handle it with:</p>
+      <ul>
+        <li><strong>Self-reported attribution field</strong> — "How did you hear about us?" on forms</li>
+        <li><strong>Sales team dropdown</strong> — during deal creation, sales reps log the source manually</li>
+      </ul>
+      <div class="highlight-box">This patches attribution gaps intelligently — it won't be perfect, but it closes the most significant blind spots.</div>
+    `
+  },
+
+  dashboard: {
+    title: "Dashboard Design",
+    tag: "Phase 3 — Analysis",
+    body: `
+      <p>Most dashboards fail because they answer <em>"what happened"</em> instead of <em>"what should we do next?"</em></p>
+      <div class="highlight-box">Every section must answer: <strong>"Should we invest more, fix something, or cut this?"</strong> If it doesn't drive action, it doesn't belong.</div>
+      <p>The dashboard is structured in 3 layers:</p>
+      <ul>
+        <li><strong>Executive Summary</strong> — instant business health check</li>
+        <li><strong>Funnel Performance View</strong> — where bottlenecks live</li>
+        <li><strong>Channel & Campaign Performance</strong> — the core of attribution</li>
+      </ul>
+    `
+  },
+
+  'exec-summary': {
+    title: "Executive Summary Layer",
+    tag: "Phase 3 — Analysis",
+    body: `
+      <p><strong>One screen. No scrolling.</strong> This is the leadership health check — glanceable, always current.</p>
+      <div class="two-col">
+        <div class="col-block"><h4>Metric</h4><p>Total Pipeline Value</p></div>
+        <div class="col-block"><h4>Metric</h4><p>Revenue (Closed Won)</p></div>
+        <div class="col-block"><h4>Metric</h4><p>Customer Acquisition Cost (CAC)</p></div>
+        <div class="col-block"><h4>Metric</h4><p>Pipeline-to-Revenue Conversion Rate</p></div>
+      </div>
+      <p style="margin-top:14px;">Leadership needs to understand business health <em>at a glance</em>. If they have to scroll or click to find the answer, the dashboard has already failed.</p>
+    `
+  },
+
+  'funnel-channel': {
+    title: "Funnel Performance & Channel Views",
+    tag: "Phase 3 — Analysis",
+    body: `
+      <p><strong>Funnel Performance View</strong> — break down each conversion stage:</p>
+      <div class="tag-row">
+        <span class="tag">Visitors</span>
+        <span class="tag">→ Leads</span>
+        <span class="tag">→ Qualified Leads</span>
+        <span class="tag">→ Opportunities</span>
+        <span class="tag">→ Closed Deals</span>
+      </div>
+      <p style="margin-top:10px;">Track conversion rates and drop-off between every stage. <strong>This is where bottlenecks become obvious.</strong></p>
+
+      <p style="margin-top:16px;"><strong>Channel & Campaign Performance</strong> — the attribution core:</p>
+      <p>For each channel, track these four dimensions:</p>
+      <div class="two-col">
+        <div class="col-block"><h4>Volume</h4><p>Number of leads generated</p></div>
+        <div class="col-block"><h4>Quality</h4><p>SQL rate (lead-to-qualified ratio)</p></div>
+        <div class="col-block"><h4>Efficiency</h4><p>Customer Acquisition Cost (CAC)</p></div>
+        <div class="col-block"><h4>Impact</h4><p>Actual revenue attributed</p></div>
+      </div>
+
+      <p style="margin-top:16px;"><strong>Pipeline Health View:</strong></p>
+      <ul>
+        <li>Pipeline by stage</li>
+        <li>Average deal velocity</li>
+        <li>Stalled deals</li>
+        <li>Win rate by source</li>
+      </ul>
+    `
+  },
+
+  scenario: {
+    title: "Scenario: Identifying a Funnel Bottleneck",
+    tag: "Real-World Example",
+    body: `
+      <p><strong>Situation:</strong> A company is spending heavily on Meta ads. Surface metrics look strong — high CTR, low cost per lead. Marketing believes performance is excellent.</p>
+
+      <p style="margin-top:14px;"><strong>What the attribution system revealed:</strong></p>
+      <div class="two-col">
+        <div class="col-block">
+          <h4>Meta Ads</h4>
+          <p>60% of leads<br>Only 15% of pipeline<br><strong>5% of closed revenue</strong></p>
+        </div>
+        <div class="col-block">
+          <h4>Referrals</h4>
+          <p>10% of leads<br>Disproportionate pipeline<br><strong>40% of revenue</strong></p>
+        </div>
+      </div>
+
+      <div class="highlight-box">Root problem: The system was optimizing for cheap leads, not revenue. Meta traffic was low-intent and poorly qualified.</div>
+
+      <p><strong>Actions taken:</strong></p>
+      <ul>
+        <li><strong>Tighten qualification</strong> — better landing page messaging, added qualifying questions to forms</li>
+        <li><strong>Shift budget</strong> — reduced Meta spend, increased investment in referral and partnership programs</li>
+        <li><strong>Align KPIs</strong> — changed the north star metric from <em>Cost per Lead</em> → <em>Cost per Qualified Opportunity</em></li>
+      </ul>
+    `
+  },
+
+  'result-spend': {
+    title: "30% Reduction in Wasted Ad Spend",
+    tag: "Outcome",
+    body: `
+      <p>By shifting the key metric from <strong>Cost per Lead → Cost per Qualified Opportunity</strong>, the team identified that a large portion of ad budget was generating volume without generating revenue.</p>
+      <p style="margin-top:10px;">Reducing Meta spend on low-intent audiences and reallocating toward referral and partnership channels cut wasted spend by 30% without reducing pipeline value.</p>
+    `
+  },
+
+  'result-pipeline': {
+    title: "2× Increase in Pipeline Quality",
+    tag: "Outcome",
+    body: `
+      <p>After tightening landing page messaging and adding qualifying questions, the proportion of leads reaching SQL stage doubled.</p>
+      <p style="margin-top:10px;">Higher-quality inbound leads meant sales was spending time on opportunities with real buying intent — not chasing low-intent leads generated by cheap ad targeting.</p>
+    `
+  },
+
+  'result-close': {
+    title: "Higher Close Rate Within 60 Days",
+    tag: "Outcome",
+    body: `
+      <p>With better-qualified pipeline and a budget shift toward referral channels, close rates improved within a 60-day window.</p>
+      <div class="highlight-box">"Attribution is never perfect, but the goal isn't perfection — it's decision clarity. I focus on building systems where even imperfect data consistently points us toward the right investments."</div>
+    `
+  }
+
+};
+
+function openPanel(key) {
+  const d = data[key];
+  if (!d) return;
+  document.getElementById('panel-title').textContent = d.title;
+  document.getElementById('panel-tag').textContent = d.tag;
+  document.getElementById('panel-body').innerHTML = d.body;
+  document.getElementById('detail-panel').classList.add('open');
+}
+
+function closePanel() {
+  document.getElementById('detail-panel').classList.remove('open');
+}
+
+// Close on background tap
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+</script>
+</body>
+</html>
